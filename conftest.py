@@ -1,6 +1,8 @@
+import re
 import sys
 import pytest
 import logging
+from colorama import Fore
 from helpers.logger import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -18,7 +20,11 @@ def pytest_addoption(parser):
 @pytest.fixture(scope='session', autouse=True)
 def setup(request):
     if request.config.getoption('--log'):
-        setup_logging()
+        highlights = [
+            (re.compile(r'\brunning\b'), Fore.CYAN),
+            (re.compile(r'\bcompleted\b'), Fore.CYAN),
+        ]
+        setup_logging(highlights=highlights)
 
 @pytest.fixture(scope='module')
 def shared_state(request):
@@ -35,16 +41,12 @@ def pytest_sessionstart(session):
     PYTEST_CONFIG = session.config
 
 def pytest_runtest_logstart(nodeid, location):
-    """
-    Runs immediately before pytest prints the test name.
-    Must print directly to sys.stdout (NOT terminalwriter).
-    """
     global PYTEST_CONFIG
 
     if PYTEST_CONFIG is None:
         return
 
     # require both --log and -s
-    if PYTEST_CONFIG.getoption("--log") and PYTEST_CONFIG.getoption("capture") == "no":
-        sys.stdout.write("\n")
+    if PYTEST_CONFIG.getoption('--log') and PYTEST_CONFIG.getoption('capture') == 'no':
+        sys.stdout.write('\n')
         sys.stdout.flush()
